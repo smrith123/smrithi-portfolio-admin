@@ -42,6 +42,7 @@ export default function ContentSplitPage() {
                   onChange={(image) => updatePanel(i, { image })}
                   folder="content"
                   aspect="aspect-[3/4]"
+                  hint="Shown on the /content page: half the screen on a computer, the full width on a phone. A tall photo, at least 1440 × 1800 px, subject in the middle. Update the description when you change it."
                 />
                 <div className="flex flex-col gap-4">
                   <Field label="Image description">

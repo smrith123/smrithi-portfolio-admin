@@ -46,6 +46,7 @@ export default function WorkPageEditor() {
                 onChange={(image) => patch({ banner: { ...data.banner, image } })}
                 folder={slug}
                 aspect="aspect-[16/7]"
+                hint={`The top of the /content/${slug} page (the /content landing photos are under Content landing). Wide, about 7:3 (e.g. 2400 × 1040 px); phones crop it to a tall 4:5, so keep the subject in the middle. Update the description when you change it.`}
               />
               <Field label="Image description" hint="Read aloud by screen readers.">
                 <Textarea rows={2} value={data.banner.alt} onChange={(e) => patch({ banner: { ...data.banner, alt: e.target.value } })} />
@@ -99,7 +100,14 @@ export default function WorkPageEditor() {
                       onChange={(e) => update({ description: e.target.value || undefined })}
                     />
                   </Field>
-                  <ImageField label="Image" value={card.image} onChange={(image) => update({ image })} folder={slug} />
+                  <ImageField
+                    label="Image"
+                    value={card.image}
+                    onChange={(image) => update({ image })}
+                    folder={slug}
+                    aspect={card.size === "tall" ? "aspect-[4/5]" : "aspect-square"}
+                    hint="Tall cards are 4:5, square cards 1:1; at least 800 px wide. Fills the card, so the edges may be trimmed."
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Image description">
                       <Input value={card.alt} onChange={(e) => update({ alt: e.target.value })} />

@@ -140,6 +140,8 @@ export interface SectionDoc<T> {
   data: T;
   updatedAt: string;
   updatedBy?: string;
+  /** Only on a save: whether the live site confirmed it now shows the change. */
+  revalidated?: boolean;
 }
 
 export type MediaKind = "image" | "video" | "document";

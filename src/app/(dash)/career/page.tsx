@@ -24,7 +24,8 @@ export default function CareerPage() {
               value={data.portrait}
               onChange={(portrait) => patch({ portrait })}
               folder="career"
-              aspect="aspect-[3/4]"
+              arch
+              hint="A cut-out PNG with a transparent background, tall, about 4:7 (e.g. 810 × 1438 px), with the figure cut off flat at the bottom edge so it stands on the base of the green arch. A photo with its own background shows as a rectangle inside the arch, as in the preview."
             />
           </Panel>
 

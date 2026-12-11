@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CircleNotch, Warning } from "@phosphor-icons/react";
+import { serverWaking } from "@/lib/api";
 
 export const cn = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -177,6 +178,49 @@ export function Toast({ message, onDone }: { message: string; onDone: () => void
     >
       {message}
     </div>
+  );
+}
+
+/** Shown while an API request has waited over 8 seconds: the free Render server waking up. */
+export function ServerWakingNotice() {
+  const waking = useSyncExternalStore(serverWaking.subscribe, serverWaking.get, () => false);
+  // The live region stays mounted so screen readers announce the message when it appears.
+  return (
+    <div role="status" aria-live="polite">
+      {waking && (
+        <p className="fixed top-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-[--radius-control] border border-line bg-surface px-4 py-2.5 text-[13px] font-medium text-ink shadow-[0_8px_24px_rgba(50,48,43,0.14)]">
+          <CircleNotch size={15} weight="bold" className="animate-spin" />
+          Server is waking up from sleep, please wait...
+        </p>
+      )}
+    </div>
+  );
+}
+
+const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|WhatsApp/i.test(navigator.userAgent);
+const never = () => () => {};
+
+/** Instagram's, Facebook's and WhatsApp's built-in browsers often fail or stall on uploads; says so only there. */
+export function InAppBrowserNote() {
+  const inApp = useSyncExternalStore(never, inAppBrowser, () => false);
+  if (!inApp) return null;
+  return (
+    <p className="rounded-[--radius-control] border border-line bg-sand/30 px-3 py-2 text-[12px] text-ink">
+      You&apos;re in an app&apos;s built-in browser, where uploads can fail. For reliable uploads, open this page in Safari or
+      Chrome (the ⋯ menu, then Open in browser).
+    </p>
+  );
+}
+
+/** Upload progress, 0 to 1. */
+export function UploadProgress({ value }: { value: number }) {
+  return (
+    <progress
+      value={value}
+      max={1}
+      aria-label="Upload progress"
+      className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-sand/45 [&::-moz-progress-bar]:bg-ink [&::-webkit-progress-bar]:bg-sand/45 [&::-webkit-progress-value]:bg-ink"
+    />
   );
 }
 

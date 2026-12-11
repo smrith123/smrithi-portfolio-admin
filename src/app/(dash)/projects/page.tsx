@@ -57,7 +57,14 @@ export default function ProjectsPage() {
                   <Field label="Description">
                     <Textarea rows={2} value={item.description} onChange={(e) => update({ description: e.target.value })} />
                   </Field>
-                  <ImageField label="Card image" value={item.image} onChange={(image) => update({ image })} folder="projects" />
+                  <ImageField
+                    label="Card image"
+                    value={item.image}
+                    onChange={(image) => update({ image })}
+                    folder="projects"
+                    aspect="aspect-[4/5]"
+                    hint="Portrait, about 4:5 (e.g. 1000 × 1250 px). Fills the card, so the edges may be trimmed."
+                  />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Card colour">
                       <div className="flex gap-2">

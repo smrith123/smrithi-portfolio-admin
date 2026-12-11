@@ -50,7 +50,7 @@ export function useSection<T>(key: string) {
          which would otherwise leave a just-saved page reading as unsaved. Edits
          made while the request was in flight are kept, and stay unsaved. */
       setData((current) => (JSON.stringify(current) === sent ? doc.data : current));
-      setToast("Saved. The website is updated.");
+      setToast(doc.revalidated ? "Saved and live now" : "Saved. Website will update within ~10 seconds");
     } catch (e) {
       setSaveError(e as ApiError);
     } finally {

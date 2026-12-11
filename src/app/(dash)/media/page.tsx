@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { UploadSimple } from "@phosphor-icons/react";
 import { ApiError, api } from "@/lib/api";
 import type { MediaAsset, MediaKind } from "@/lib/types";
-import { DeleteButton, EmptyState, ErrorNote, Skeleton, Toast, cn } from "@/components/ui";
-import { ACCEPT_ALL, uploadProblem } from "@/lib/uploads";
+import { Button, DeleteButton, EmptyState, ErrorNote, InAppBrowserNote, Skeleton, Toast, UploadProgress, cn } from "@/components/ui";
+import { VideoThumb } from "@/components/MediaPicker";
+import { ACCEPT_ALL, readableSize, uploadFiles } from "@/lib/uploads";
 
 const kinds: { value: MediaKind | "all"; label: string }[] = [
   { value: "all", label: "Everything" },
@@ -14,15 +15,16 @@ const kinds: { value: MediaKind | "all"; label: string }[] = [
   { value: "document", label: "Files" },
 ];
 
-const readableSize = (bytes: number) =>
-  bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
 export default function MediaLibraryPage() {
   const [items, setItems] = useState<MediaAsset[] | null>(null);
   const [kind, setKind] = useState<MediaKind | "all">("all");
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  /** 0 to 1 while an upload runs, null otherwise. */
+  const [progress, setProgress] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  /** The video playing in its card: while hovered with a mouse, or toggled by tap or keyboard. */
+  const [previewing, setPreviewing] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -33,23 +35,25 @@ export default function MediaLibraryPage() {
 
   useEffect(load, [load]);
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
-    const problem = uploadProblem(Array.from(files));
-    if (problem) return setError(problem);
-    setUploading(true);
+  async function upload(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    // Cleared so that choosing the same file again, after an error or a cancel, still counts as a change.
+    input.value = "";
+    if (!files.length) return;
+    const controller = (abort.current = new AbortController());
+    setProgress(0);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("folder", "media");
-      for (const file of Array.from(files)) form.append("files", file);
-      const { items } = await api.post<{ items: MediaAsset[] }>("/admin/media", form);
+      const items = await uploadFiles(files, "media", setProgress, controller.signal);
       setToast(`${items.length} ${items.length === 1 ? "file" : "files"} uploaded.`);
       load();
     } catch (e) {
-      setError((e as ApiError).message);
+      if (controller.signal.aborted) setToast("Upload cancelled.");
+      else setError((e as Error).message);
+      load(); // a selection can stop partway, after some files are already in
     } finally {
-      setUploading(false);
+      abort.current = null;
+      setProgress(null);
     }
   }
 
@@ -71,15 +75,26 @@ export default function MediaLibraryPage() {
           <h1 className="font-display text-2xl font-bold tracking-wide uppercase">Media library</h1>
           <p className="mt-1.5 max-w-[68ch] text-sm text-muted">
             Every image, video and file on the website. Deleting a file here does not remove it from a page that still uses it, so
-            replace it on the page first.
+            replace it on the page first. Videos: MP4, WebM or MOV, up to 100MB each (the Cloudinary free plan&apos;s limit).
           </p>
         </div>
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-[--radius-control] bg-ink px-4 py-2 text-sm font-medium text-cream transition-colors duration-150 hover:bg-ink/90">
           <UploadSimple size={16} weight="bold" />
-          {uploading ? "Uploading…" : "Upload files"}
-          <input type="file" multiple accept={ACCEPT_ALL} className="sr-only" disabled={uploading} onChange={(e) => upload(e.target.files)} />
+          {progress !== null ? `Uploading… ${Math.round(progress * 100)}%` : "Upload files"}
+          <input type="file" multiple accept={ACCEPT_ALL} className="sr-only" disabled={progress !== null} onChange={(e) => upload(e.currentTarget)} />
         </label>
       </header>
+
+      <InAppBrowserNote />
+
+      {progress !== null && (
+        <div className="flex items-center gap-3">
+          <UploadProgress value={progress} />
+          <Button type="button" size="sm" variant="ghost" className="shrink-0" onClick={() => abort.current?.abort()}>
+            Cancel upload
+          </Button>
+        </div>
+      )}
 
       {error && <ErrorNote title={error} />}
 
@@ -121,7 +136,17 @@ export default function MediaLibraryPage() {
                   /* eslint-disable-next-line @next/next/no-img-element -- CMS media from an arbitrary host */
                   <img src={asset.url} alt={asset.alt ?? ""} className="size-full object-cover" loading="lazy" />
                 ) : asset.kind === "video" ? (
-                  <video src={asset.url} className="size-full object-cover" muted playsInline preload="metadata" />
+                  <button
+                    type="button"
+                    onClick={() => setPreviewing((current) => (current === asset._id ? null : asset._id))}
+                    onPointerEnter={(e) => e.pointerType === "mouse" && setPreviewing(asset._id)}
+                    onPointerLeave={(e) => e.pointerType === "mouse" && setPreviewing(null)}
+                    aria-pressed={previewing === asset._id}
+                    aria-label={`${previewing === asset._id ? "Stop preview of" : "Preview"} ${asset.originalName}`}
+                    className="block size-full"
+                  >
+                    <VideoThumb url={asset.url} name={asset.originalName} playing={previewing === asset._id} className="size-full" />
+                  </button>
                 ) : (
                   <span className="flex size-full items-center justify-center font-mono text-[11px] text-muted">PDF</span>
                 )}

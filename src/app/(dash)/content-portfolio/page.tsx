@@ -47,7 +47,14 @@ export default function ContentPortfolioPage() {
                       <Input value={piece.label} onChange={(e) => update({ label: e.target.value })} />
                     </Field>
                   </div>
-                  <ImageField label="Card image" value={piece.image} onChange={(image) => update({ image })} folder="portfolio" />
+                  <ImageField
+                    label="Card image"
+                    value={piece.image}
+                    onChange={(image) => update({ image })}
+                    folder="portfolio"
+                    aspect="aspect-[3/2]"
+                    hint="Landscape, about 3:2 (e.g. 1800 × 1200 px). Fills the card, so the edges may be trimmed."
+                  />
                 </>
               )}
             />

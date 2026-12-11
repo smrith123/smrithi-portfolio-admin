@@ -19,6 +19,8 @@ export default function PlatformPage() {
   const state = useSection<Data>("home.platforms");
   const { data, patch } = state;
   const [picking, setPicking] = useState(false);
+  /** The photo being replaced: its slot keeps its post link and its place in the grid. */
+  const [replacing, setReplacing] = useState<number | null>(null);
 
   const index = data?.items.findIndex((p) => p.id === id) ?? -1;
   const platform = index >= 0 ? data!.items[index] : null;
@@ -116,7 +118,8 @@ export default function PlatformPage() {
           >
             {full && (
               <p role="status" className="mb-4 rounded-[--radius-control] border border-line bg-sand/30 px-4 py-3 text-[13px]">
-                This tab already shows {MAX_PLATFORM_IMAGES} photos, the most its grid holds. Remove one to add another.
+                This tab already shows {MAX_PLATFORM_IMAGES} photos, the most its grid holds. Use Replace image to swap one, or remove one
+                to add another.
               </p>
             )}
 
@@ -144,7 +147,10 @@ export default function PlatformPage() {
                           onChange={(e) => updateImage(i, { link: e.target.value || undefined })}
                         />
                       </Field>
-                      <div className="flex justify-end">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button type="button" size="sm" onClick={() => setReplacing(i)}>
+                          Replace image
+                        </Button>
                         <DeleteButton
                           label="Remove"
                           onConfirm={() => updatePlatform({ images: platform.images.filter((_, j) => j !== i) })}
@@ -157,11 +163,14 @@ export default function PlatformPage() {
             )}
 
             <MediaPicker
-              open={picking}
+              open={picking || replacing !== null}
               kind="image"
               folder={id}
-              onClose={() => setPicking(false)}
-              onSelect={(asset) => addImage(asset.url)}
+              onClose={() => {
+                setPicking(false);
+                setReplacing(null);
+              }}
+              onSelect={(asset) => (replacing !== null ? updateImage(replacing, { url: asset.url }) : addImage(asset.url))}
             />
           </Panel>
         </>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ServerWakingNotice } from "@/components/ui";
 import { AuthProvider } from "@/lib/auth";
 import { display, mono, sans } from "./fonts";
 import "./globals.css";
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <AuthProvider>{children}</AuthProvider>
+        <ServerWakingNotice />
       </body>
     </html>
   );

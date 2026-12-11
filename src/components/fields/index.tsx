@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, Trash } from "@phosphor-icons/react";
-import { MediaPicker } from "@/components/MediaPicker";
+import { MediaPicker, VideoThumb } from "@/components/MediaPicker";
 import { Button, Field, Input, Textarea, cn } from "@/components/ui";
 import { linesToText, textToLines } from "@/lib/heading";
 import type { Cta, HeadingLine, MediaAsset, MediaKind } from "@/lib/types";
@@ -52,6 +52,7 @@ export function ImageField({
   hint,
   folder = "media",
   aspect = "aspect-[4/3]",
+  arch = false,
 }: {
   label: string;
   value: string;
@@ -64,6 +65,11 @@ export function ImageField({
   hint?: string;
   folder?: string;
   aspect?: string;
+  /**
+   * Preview as the website's Career arch shows it: the site's sage arch with the
+   * image whole and standing on its base, so a background or a bad fit shows here too.
+   */
+  arch?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
 
@@ -71,10 +77,17 @@ export function ImageField({
     <div className="flex min-w-0 flex-col gap-2">
       <span className="text-[13px] font-medium text-ink">{label}</span>
       <div className="flex min-w-0 items-start gap-3">
-        <div className={cn("w-28 shrink-0 overflow-hidden rounded-[--radius-control] border border-line bg-sand/25", aspect)}>
+        <div
+          className={cn(
+            "shrink-0",
+            // #8b9e8a is the website's sage, not an admin colour. Unclipped like the site's arch,
+            // so a picture's corners show over the curve here exactly as they do there.
+            arch ? "aspect-[666/630] w-40 rounded-t-full bg-[#8b9e8a]" : cn("w-28 overflow-hidden rounded-[--radius-control] border border-line bg-sand/25", aspect),
+          )}
+        >
           {value ? (
             /* eslint-disable-next-line @next/next/no-img-element -- CMS media from an arbitrary host */
-            <img src={value} alt="" className="size-full object-cover" />
+            <img src={value} alt="" className={cn("size-full", arch ? "object-contain object-bottom" : "object-cover")} />
           ) : (
             <span className="flex size-full items-center justify-center text-muted">
               <ImageIcon size={20} />
@@ -123,6 +136,7 @@ export function FileField({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <span className="text-[13px] font-medium text-ink">{label}</span>
+      {kind === "video" && chosen && <VideoPreview key={value} url={value} />}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Button type="button" size="sm" onClick={() => setPicking(true)}>
           {chosen ? "Replace file" : "Upload file"}
@@ -142,6 +156,26 @@ export function FileField({
       </div>
       {hint && <span className="text-[12px] text-muted">{hint}</span>}
       <MediaPicker open={picking} kind={kind} folder={folder} onClose={() => setPicking(false)} onSelect={(a) => onChange(a.url)} />
+    </div>
+  );
+}
+
+/** The chosen video's poster: hovering plays it in place; the button does the same on touch screens and keyboards. */
+function VideoPreview({ url }: { url: string }) {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <span
+        className="block w-48 overflow-hidden rounded-[--radius-control] border border-line"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setPlaying(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setPlaying(false)}
+      >
+        <VideoThumb url={url} name={url.split("/").pop() ?? "video"} playing={playing} />
+      </span>
+      <Button type="button" size="sm" variant="ghost" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+        {playing ? "Stop preview" : "Play preview"}
+      </Button>
     </div>
   );
 }
